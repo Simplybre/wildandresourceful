@@ -9,7 +9,8 @@
     "sourceImage": "https://public-files.gumroad.com/wacrrgcq0j28achvhk7uy0s8z3kf",
     "verifiedTitle": "Weekly Reset Planner: Printable Undated Planner for Busy Moms & Overwhelmed Weeks (15 Pages)",
     "verifiedDate": "2026-12-06",
-    "status": 200
+    "status": 200,
+    "hidden": true
   },
   {
     "slug": "dmttiu",
@@ -93,7 +94,8 @@
     "sourceImage": "https://public-files.gumroad.com/9v8mctlld51e33t368eengzgbdcj",
     "verifiedTitle": "30-Day Social Media Content Planner for Small Businesses — Prompts, Captions, Calendar & Tracker",
     "verifiedDate": "2026-12-06",
-    "status": 200
+    "status": 200,
+    "hidden": true
   },
   {
     "slug": "iqeihy",
@@ -105,7 +107,8 @@
     "sourceImage": "https://public-files.gumroad.com/2t3w0fo0pyo5vy1m6qe9hggq0gu2",
     "verifiedTitle": "AI Fact-Check Cheat Sheet: How to Check ChatGPT, Claude & Gemini Answers Before You Use Them (Printable)",
     "verifiedDate": "2026-12-06",
-    "status": 200
+    "status": 200,
+    "hidden": true
   },
   {
     "slug": "aszqg",
