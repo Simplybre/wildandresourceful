@@ -4,7 +4,7 @@
 Posts live in _src/posts/<slug>.html: a JSON header in an HTML comment, then the post body.
 Run:  python3 _src/build.py   (writes the pages into the repo root)
 """
-import json, re, html, datetime, pathlib
+import json, re, html, datetime, pathlib, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "_src"
@@ -336,11 +336,21 @@ def digital_product_card(p):
     return f'<article class="digital-product" id="product-{e(p["slug"])}"><a class="digital-cover" href="{e(p["url"])}" target="_blank" rel="noopener" aria-label="View {e(p["name"])} on Gumroad"><img src="{e(p["image"])}" alt="{e(p["name"])} product cover" loading="lazy"></a><div class="digital-copy"><span class="eyebrow">{e(p["category"])}</span><h3>{e(p["name"])}</h3><p>{e(p["dek"])}</p><a class="text-link" href="{e(p["url"])}" target="_blank" rel="noopener">View product on Gumroad ↗</a></div></article>'
 
 
+def pin_card(p):
+    save='https://www.pinterest.com/pin/create/button/?'+urllib.parse.urlencode({'url':p['url'],'media':SITE_URL+p['image'],'description':p['title']})
+    return f'<figure class="pin-card"><a href="{e(p["url"])}" target="_blank" rel="noopener" aria-label="View {e(p["name"])} on Gumroad"><img src="{e(p["image"])}" alt="{e(p["title"])}" width="1000" height="1500" loading="lazy"></a><figcaption><a class="pin-save" href="{e(save)}" target="_blank" rel="noopener">Save to Pinterest</a><a class="text-link" href="{e(p["url"])}" target="_blank" rel="noopener">{e(p["name"])} ↗</a></figcaption></figure>'
+
+
+def pins_section():
+    pins=json.loads((SRC/'pins.json').read_text(encoding='utf-8'))
+    return '<section class="section pin-section" id="save-for-later" aria-labelledby="pins-title"><div class="section-heading"><div><span class="eyebrow">Not ready yet?</span><h2 id="pins-title">Save it for later.</h2></div><p>Pin any of these to a board<br>and come back when you need it.</p></div><div class="pin-grid">'+''.join(pin_card(p) for p in pins)+'</div><a class="text-link" href="https://www.pinterest.com/SimplyBreBusiness/" target="_blank" rel="noopener">Follow SimplyBre on Pinterest ↗</a></section>'
+
+
 def shop_main(posts):
     products=json.loads((SRC/'products.json').read_text(encoding='utf-8'))
     groups=''.join(f'<section class="product-group" aria-labelledby="group-{i}"><h2 id="group-{i}">{e(group)}</h2><div class="digital-grid">'+''.join(digital_product_card(p) for p in products if p['category']==group)+'</div></section>' for i,group in enumerate(['Everyday life','Work & business','Learning & curiosity']))
     gifts=[p for p in posts if p.get('series')=='Christmas']
-    return f'''<section class="directory-intro"><span class="eyebrow">A useful little shop</span><h1>Made by me.<br><em>Found for you.</em></h1><p>Planners for busy weeks. Practical tools for your work. A little help with the things you’re figuring out.</p><div class="journal-topics"><a href="#digital-products">Digital products</a><a href="/tools/">Free browser tools</a><a href="#shopping-guides">Shopping guides</a></div></section><section id="digital-products"><p class="shop-note">These are my published digital products. Each link opens the product’s Gumroad page, where you can see the current price, included files, requirements, and checkout details.</p>{groups}<a class="text-link" href="https://wildandresourceful.gumroad.com" target="_blank" rel="noopener">Browse my full Gumroad shop ↗</a></section><section class="shop-free-band"><h2>Want to try something free?</h2><p>Build a campground packing checklist or Christmas gift list right here, then print it.</p><a class="button" href="/tools/">Explore free tools ↗</a></section><section class="section" id="shopping-guides"><div class="section-heading"><div><span class="eyebrow">Thoughtful finds</span><h2>Shop with a little context.</h2></div></div><p>Some products below are researched ideas or wish-list picks. Each guide explains what I’ve used and what I haven’t. I may earn a commission through affiliate links. As an Amazon Associate I earn from qualifying purchases.</p><div class="stories-grid">{''.join(card(p) for p in gifts)}</div><p><a class="text-link" href="https://link.amazon/B0ajHIUrO" target="_blank" rel="sponsored noopener">Browse my Amazon storefront ↗</a></p><p><a class="text-link" href="/family-campground-packing-list/">See our campground essentials →</a></p></section>'''
+    return f'''<section class="directory-intro"><span class="eyebrow">A useful little shop</span><h1>Made by me.<br><em>Found for you.</em></h1><p>Planners for busy weeks. Practical tools for your work. A little help with the things you’re figuring out.</p><div class="journal-topics"><a href="#digital-products">Digital products</a><a href="/tools/">Free browser tools</a><a href="#shopping-guides">Shopping guides</a></div></section><section id="digital-products"><p class="shop-note">These are my published digital products. Each link opens the product’s Gumroad page, where you can see the current price, included files, requirements, and checkout details.</p>{groups}<a class="text-link" href="https://wildandresourceful.gumroad.com" target="_blank" rel="noopener">Browse my full Gumroad shop ↗</a></section>{pins_section()}<section class="shop-free-band"><h2>Want to try something free?</h2><p>Build a campground packing checklist or Christmas gift list right here, then print it.</p><a class="button" href="/tools/">Explore free tools ↗</a></section><section class="section" id="shopping-guides"><div class="section-heading"><div><span class="eyebrow">Thoughtful finds</span><h2>Shop with a little context.</h2></div></div><p>Some products below are researched ideas or wish-list picks. Each guide explains what I’ve used and what I haven’t. I may earn a commission through affiliate links. As an Amazon Associate I earn from qualifying purchases.</p><div class="stories-grid">{''.join(card(p) for p in gifts)}</div><p><a class="text-link" href="https://link.amazon/B0ajHIUrO" target="_blank" rel="sponsored noopener">Browse my Amazon storefront ↗</a></p><p><a class="text-link" href="/family-campground-packing-list/">See our campground essentials →</a></p></section>'''
 
 
 def main():
