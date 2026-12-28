@@ -208,8 +208,8 @@ def main():
                          "mainEntityOfPage": f"{SITE_URL}/{p['slug']}/"})
         write(f"/{p['slug']}/", page(f"{p.get('seoTitle',p['title'])} — {SITE_NAME}", p["dek"], f"/{p['slug']}/", post_main(p), sidebar(posts, p),
                                      active=p["cat"], image=img_of(p), extra_head=f'<meta property="og:type" content="article"><script type="application/ld+json">{ld}</script>'))
-    write("/search/", page(f"Search — {SITE_NAME}", "Search posts on Wild & Resourceful.", "/search/",
-                           '<div class="feed-head"><h1 id="sh">Search</h1><p id="sc"></p></div><div id="results"></div>', sidebar(posts),
+    write("/search/", page(f"Search — {SITE_NAME}", "Search articles, digital products and free tools on Wild & Resourceful.", "/search/",
+                           '<div class="feed-head"><h1 id="sh">Search</h1><p id="sc" role="status" aria-live="polite"></p></div><div id="results"></div>', sidebar(posts),
                            extra_head='<meta name="robots" content="noindex">'))
     for slug, title, description in [
         ("about", "Meet SimplyBre", "Meet SimplyBre, a Minnesota mom of two creating practical checklists, planners, and guides for everyday life."),
@@ -318,8 +318,18 @@ def tools_main():
     return '<section class="directory-intro"><span class="eyebrow">A little help for real life</span><h1>Small tools.<br><em>More breathing room.</em></h1><p>Simple planners and checklists to use in your browser or print. Free, with no account or email required.</p></section>'+tool_cards()+'<p class="tool-footnote">The campground checklist keeps changes only while its page stays open, so print it to keep a copy. The return tracker saves your list in this browser. Nothing you type in these tools is sent to Wild &amp; Resourceful.</p>'
 
 
+def product_price(p):
+    cents=p["priceCents"]
+    if cents==0:
+        return "Free · Pay what you want" if p.get("payWhatYouWant") else "Free"
+    amount=f"${cents/100:.2f}".removesuffix(".00")
+    return amount + ("+" if p.get("payWhatYouWant") else "")
+
+
 def digital_product_card(p):
-    return f'<article class="digital-product" id="product-{e(p["slug"])}"><a class="digital-cover" href="{e(p["url"])}" target="_blank" rel="noopener" aria-label="View {e(p["name"])} on Gumroad"><img src="{e(p["image"])}" alt="{e(p["name"])} product cover" loading="lazy"></a><div class="digital-copy"><span class="eyebrow">{e(p["category"])}</span><h3>{e(p["name"])}</h3><p>{e(p["dek"])}</p><a class="text-link" href="{e(p["url"])}" target="_blank" rel="noopener">View product on Gumroad ↗</a></div></article>'
+    price=product_price(p)
+    cta="Get it on Gumroad ↗" if p["priceCents"]==0 else "View & buy on Gumroad ↗"
+    return f'<article class="digital-product" id="product-{e(p["slug"])}"><a class="digital-cover" href="{e(p["url"])}" target="_blank" rel="noopener" aria-label="View {e(p["name"])} on Gumroad"><img src="{e(p["image"])}" alt="{e(p["name"])} product cover" loading="lazy"></a><div class="digital-copy"><span class="eyebrow">{e(p["format"])}</span><h3>{e(p["name"])}</h3><p>{e(p["dek"])}</p><div class="product-purchase"><strong class="product-price">{e(price)}</strong><a class="button product-button" href="{e(p["url"])}" target="_blank" rel="noopener" aria-label="{e(cta)}: {e(p["name"])}">{e(cta)}</a></div></div></article>'
 
 
 def pin_card(p):
@@ -336,7 +346,7 @@ def shop_main(posts):
     products=[p for p in json.loads((SRC/'products.json').read_text(encoding='utf-8')) if not p.get('hidden')]
     groups=''.join(f'<section class="product-group" aria-labelledby="group-{i}"><h2 id="group-{i}">{e(group)}</h2><div class="digital-grid">'+''.join(digital_product_card(p) for p in products if p['category']==group)+'</div></section>' for i,group in enumerate(['Everyday life','Work & business','Learning & curiosity']))
     gifts=[p for p in posts if p['cat'] in ('Shopping','Deals')][:3]
-    return f'''<section class="directory-intro"><span class="eyebrow">A useful little shop</span><h1>Made by me.<br><em>Found for you.</em></h1><p>Planners for busy weeks. Practical tools for your work. A little help with the things you’re figuring out.</p><div class="journal-topics"><a href="#digital-products">Digital products</a><a href="/tools/">Free browser tools</a><a href="#shopping-guides">Shopping guides</a></div></section><section id="digital-products"><p class="shop-note">These are my published digital products. Each link opens the product’s Gumroad page, where you can see the current price, included files, requirements, and checkout details.</p>{groups}<a class="text-link" href="https://wildandresourceful.gumroad.com" target="_blank" rel="noopener">Browse my full Gumroad shop ↗</a></section>{pins_section()}<section class="shop-free-band"><h2>Want to try something free?</h2><p>Build a campground packing checklist or track your holiday returns right here.</p><a class="button" href="/tools/">Explore free tools ↗</a></section><section class="section" id="shopping-guides"><div class="section-heading"><div><span class="eyebrow">Thoughtful finds</span><h2>Shop with a little context.</h2></div></div><p>Dates, sale patterns and fine print, checked before you spend. I may earn a commission through affiliate links. As an Amazon Associate I earn from qualifying purchases.</p><div class="stories-grid">{''.join(card(p) for p in gifts)}</div><p><a class="text-link" href="https://link.amazon/B0ajHIUrO" target="_blank" rel="sponsored noopener">Browse my Amazon storefront ↗</a></p><p><a class="text-link" href="/family-campground-packing-list/">See our campground essentials →</a></p></section>'''
+    return f'''<section class="directory-intro"><span class="eyebrow">A useful little shop</span><h1>Made by me.<br><em>Found for you.</em></h1><p>Planners for busy weeks. Practical tools for your work. A little help with the things you’re figuring out.</p><div class="journal-topics"><a href="#group-0">Everyday life</a><a href="#group-1">Work &amp; business</a><a href="#group-2">Learning &amp; curiosity</a><a href="/tools/">Free browser tools</a><a href="#shopping-guides">Shopping guides</a></div></section><section id="digital-products"><p class="shop-note">Browse my digital products below. Prices are in USD and may change; Gumroad has the final price, included files, device requirements, and secure checkout details.</p>{groups}<a class="text-link" href="https://wildandresourceful.gumroad.com" target="_blank" rel="noopener">Browse my full Gumroad shop ↗</a></section>{pins_section()}<section class="shop-free-band"><h2>Want to try something free?</h2><p>Build a campground packing checklist or track your holiday returns right here.</p><a class="button" href="/tools/">Explore free tools ↗</a></section><section class="section" id="shopping-guides"><div class="section-heading"><div><span class="eyebrow">Thoughtful finds</span><h2>Shop with a little context.</h2></div></div><p>Dates, sale patterns and fine print, checked before you spend. I may earn a commission through affiliate links. As an Amazon Associate I earn from qualifying purchases.</p><div class="stories-grid">{''.join(card(p) for p in gifts)}</div><p><a class="text-link" href="https://link.amazon/B0ajHIUrO" target="_blank" rel="sponsored noopener">Browse my Amazon storefront ↗</a></p><p><a class="text-link" href="/family-campground-packing-list/">See our campground essentials →</a></p></section>'''
 
 
 def main():
@@ -361,7 +371,7 @@ def main():
     for slug,title,dek in [('tools/campground-checklist','Free campground packing checklist','Build and print a family camping checklist.'),('tools/return-tracker','Free holiday return tracker','See what has to go back first, by store and deadline.')]:
         index.append(dict(slug=slug,title=title,dek=dek,cat='Free tools',date='',read=0,img='/assets/photos/family-campground-packing-list.jpg' if 'campground' in slug else '/assets/covers/holiday-return-deadlines.jpg',text=dek))
     for product in [p for p in json.loads((SRC/'products.json').read_text(encoding='utf-8')) if not p.get('hidden')]:
-        index.append(dict(slug='shop',url='/shop/#product-'+product['slug'],title=product['name'],dek=product['dek'],cat='Digital products',date='',read=0,img=product['image'],text=product['category']+' '+product['dek']))
+        index.append(dict(slug='shop',url='/shop/#product-'+product['slug'],title=product['name'],dek=product['dek'],cat='Digital products',date='',read=0,img=product['image'],text=" ".join([product["category"],product["dek"],product["verifiedTitle"],product["format"],*product.get("keywords",[])]),price=product_price(product),format=product["format"],searchTitle=product["verifiedTitle"]))
     write('/posts.json',json.dumps(index))
     sitemap=(ROOT/'sitemap.xml').read_text(encoding='utf-8')
     for c in CATS:
