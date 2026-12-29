@@ -52,271 +52,6 @@ def fdate(d):
     return f"{value:%b} {value.day}, {value.year}"
 
 
-def icons():
-    return "".join(f'<a href="{u}" target="_blank" rel="noopener" title="{n}" aria-label="{n}">{ICONS[k]}</a>' for k, n, u, _ in LINKS)
-
-
-def page(title, desc, path, main, side, active=None, extra_head="", image="/assets/img/cat-outdoors.png"):
-    canon = SITE_URL + path
-    nav = f'<a href="/" class="{"on" if active is None else ""}">Home</a>' + "".join(
-        f'<a href="/category/{cslug(c)}/" class="{"on" if active == c else ""}">{c}</a>' for c in CATS)
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(title)}</title>
-<meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{canon}">
-<meta property="og:site_name" content="{SITE_NAME}">
-<meta property="og:title" content="{e(title)}">
-<meta property="og:description" content="{e(desc)}">
-<meta property="og:url" content="{canon}">
-<meta property="og:image" content="{SITE_URL}{image}">
-<meta name="twitter:card" content="summary_large_image">
-{extra_head}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css">
-</head>
-<body>
-<a class="skip-link" href="#main">Skip to content</a>
-<header class="top"><div class="wrap">
-  <a class="brand" href="/"><b>{SITE_NAME}</b><span>{TAGLINE}</span></a>
-  <form class="search" action="/search/" method="get" role="search"><input name="q" type="search" placeholder="Search posts…" aria-label="Search posts"><button type="submit">Search</button></form>
-  <div class="icons">{icons()}</div>
-  <a class="sub-btn" href="#subscribe">Subscribe</a>
-</div></header>
-<nav class="cats" aria-label="Categories"><div class="wrap">{nav}</div></nav>
-<div class="wrap page"><main id="main">{main}</main><aside id="side">{side}</aside></div>
-<footer><div class="wrap"><span>{SITE_NAME}: a blog, not a store. Products live on Gumroad. New posts Monday, Wednesday and Friday.</span><div class="icons">{icons()}</div></div></footer>
-<script src="/assets/site.js" defer></script>
-</body>
-</html>
-"""
-
-
-def sidebar(posts, current=None):
-    others = [p for p in posts if p is not current]
-    if current:
-        others = [p for p in others if p["cat"] == current["cat"]] + [p for p in others if p["cat"] != current["cat"]]
-    related = others[:5]
-    by = {p["slug"]: p for p in posts}
-    trend = [by[s] for s in TRENDING if s in by][:5]
-    out = """<section class="subbox" id="subscribe"><h3>Like posts like this?</h3>
-<div>Subscribe free. One email when something's actually worth your time:</div>
-<ul><li>New blog posts (Mon, Wed, Fri)</li><li>Deals worth clicking, when I find them</li><li>New products, the day they go live</li></ul>
-<form class="subForm"><input type="email" name="email" required placeholder="Your email address" aria-label="Your email address"><button class="sub-btn" type="submit">Subscribe — it's free</button></form>
-<div class="ok">Thanks! Check your inbox to confirm.</div></section>
-<p class="rhythm">New posts every Monday, Wednesday and Friday.</p>"""
-    out += '<section class="follow"><h3>Follow &amp; shop</h3>' + "".join(
-        f'<a href="{u}" target="_blank" rel="noopener"><span>{ICONS[k]}</span><div><b>{n}</b><small>{e(note)}</small></div></a>' for k, n, u, note in LINKS) + "</section>"
-    if related:
-        out += '<section><h3>You might be interested in</h3>' + "".join(
-            f'<a class="mini" href="/{p["slug"]}/"><span class="thumb"><img src="{e(img_of(p))}" alt="" loading="lazy"></span><div><em>{e(p["cat"])}</em><b>{e(p["title"])}</b></div></a>' for p in related) + "</section>"
-    if trend:
-        out += '<section><h3>Trending this week</h3><ol class="trend">' + "".join(
-            f'<li><div><a href="/{p["slug"]}/">{e(p["title"])}</a><small>{e(p["cat"])} · {fdate(p["date"])}</small></div></li>' for p in trend) + "</ol></section>"
-    out += f'<section class="deal"><h3>Deal of the week</h3><p>{e(DEAL[0])}</p><a class="go" href="{DEAL[1]}" target="_blank" rel="noopener">{e(DEAL[2])}</a></section>'
-    out += '<section class="browse"><h3>Browse by category</h3>'
-    for c in CATS:
-        n = sum(1 for p in posts if p["cat"] == c)
-        out += f'<a href="/category/{cslug(c)}/"><span>{c}</span><small>{(str(n) + (" post" if n == 1 else " posts")) if n else "Coming soon"}</small></a>'
-    return out + "</section>"
-
-
-def feed_main(posts, cat=None):
-    lst = [p for p in posts if not cat or p["cat"] == cat]
-    lead = ""
-    if cat:
-        lead = f'<figure class="banner"><img src="{cat_img(cat)}" alt="{e(cat)} illustration"></figure>'
-    elif lst:
-        f, lst = lst[0], lst[1:]
-        lead = f"""<a class="feature" href="/{f['slug']}/"><img src="{e(img_of(f))}" alt="{e(f.get('photoCaption') or f['title'])}">
-<span class="label">{e(f['cat'])} · Newest</span><h2>{e(f['title'])}</h2><p>{e(f['dek'])}</p><small>{fdate(f['date'])} · {f['read']} min read</small></a>"""
-    head = cat or "Latest posts"
-    sub = f"Everything filed under {cat}." if cat else "Useful posts for everyday life: outdoors, home, tech, trades, saving money and more."
-    chips = f'<a href="/" class="{"on" if not cat else ""}">All</a>' + "".join(
-        f'<a href="/category/{cslug(c)}/" class="{"on" if cat == c else ""}">{c}</a>' for c in CATS)
-    items = "".join(f"""<div class="item"><a class="thumb" href="/{p['slug']}/" aria-hidden="true" tabindex="-1"><img src="{e(img_of(p))}" alt="" loading="lazy"></a>
-<div><span class="label" style="margin-top:0">{e(p['cat'])}</span><h2><a href="/{p['slug']}/">{e(p['title'])}</a></h2>
-<p>{e(p['dek'])}</p><small>{fdate(p['date'])} · {p['read']} min read</small></div></div>""" for p in lst)
-    if not items and not lead.startswith("<a"):
-        items = '<div class="empty">Posts in this category are coming soon. New posts go up Monday, Wednesday and Friday.</div>'
-    return f'<div class="feed-head"><h1>{e(head)}</h1><p>{e(sub)}</p></div><div class="chips">{chips}</div>{lead}{items}'
-
-
-def home_main(posts):
-    descriptions = {"Family": "Make the week run easier.", "Outdoors": "Make more room for time outside.", "Tech": "Make everyday technology easier.", "Trades": "Build skills and plan your next business step.", "Shopping": "Think through your next purchase.", "AI": "Use AI with a critical eye.", "Deals": "Find ways to spend less on everyday life.", "Travel": "Plan your next change of scenery."}
-    cards = ""
-    for c in CATS:
-        count = sum(p["cat"] == c for p in posts)
-        status = f"{count} guide" + ("s" if count != 1 else "") if count else "Guides coming soon"
-        cards += f'<a class="topic" href="/category/{cslug(c)}/"><img src="{cat_img(c)}" alt="" loading="lazy"><div><h3>{c}</h3><p>{descriptions[c]}</p><small>{status}</small></div></a>'
-    feed = feed_main(posts)
-    feed = feed.replace('<h1>Latest posts</h1>', '<h2>Latest guides</h2>')
-    start = feed.index('<div class="chips">')
-    end = feed.index('</div>', start) + len('</div>')
-    feed = feed[:start] + feed[end:]
-    return f"""<section class="welcome"><span class="eyebrow">A little know-how goes a long way</span>
-<h1>Live smarter.<br>Spend less.<br><em>Explore more.</em></h1>
-<p>Practical guides for saving money, learning useful skills, and making more room for adventure. Start with one small step.</p>
-<a class="sub-btn" href="#latest">Find your next guide</a>
-<div class="field-note">From everyday savings to time outside. Stay curious. Get resourceful.</div></section>
-<section class="topics" aria-labelledby="topics-title"><h2 id="topics-title">What are you figuring out today?</h2><div class="topic-grid">{cards}</div></section>
-<section class="resource"><span class="eyebrow">Start with your everyday spending</span><h2>Put your subscriptions on paper.</h2><p>Use the Subscription Audit Checklist to review recurring charges and decide what to keep before the next renewal.</p><a class="sub-btn" href="{DEAL[1]}" target="_blank" rel="noopener">View the checklist on Gumroad ↗</a></section>
-<section id="latest">{feed}</section>"""
-
-
-def post_main(p):
-    photo = ""
-    if p.get("photo"):
-        cap = f'<figcaption>{e(p["photoCaption"])}</figcaption>' if p.get("photoCaption") else ""
-        photo = f'<figure><img src="{e(p["photo"])}" alt="{e(p.get("photoCaption") or p["title"])}">{cap}</figure>'
-    tags = "".join(f"<span>{e(t)}</span>" for t in p.get("tags", []))
-    return f"""<article>
-<div class="crumb"><a href="/">Home</a> » <a href="/category/{cslug(p['cat'])}/">{e(p['cat'])}</a></div>
-<span class="label">{e(p['cat'])}</span>
-<h1>{e(p['title'])}</h1>
-<div class="meta">{fdate(p['date'])} · {p['read']} minute read · Filed under <a href="/category/{cslug(p['cat'])}/">{e(p['cat'])}</a></div>
-{photo}
-{p['body']}
-<div class="next"><b>Your one next step</b>{e(p['next'])}</div>
-<div class="tags">{tags}</div>
-</article>"""
-
-
-def write(path, text):
-    f = ROOT / path.strip("/") / "index.html" if not path.endswith(".xml") and not path.endswith(".txt") and not path.endswith(".json") else ROOT / path.strip("/")
-    f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(text, encoding="utf-8")
-
-
-def main():
-    posts = load_posts()
-    for p in posts:
-        assert p["cat"] in CATS, f'{p["slug"]}: unknown category {p["cat"]}'
-    write("/", page(f"{SITE_NAME} — {TAGLINE}", "Practical guides, thoughtful finds, and free planning tools from SimplyBre, a Minnesota mom of two figuring it out one useful thing at a time.",
-                    "/", home_main(posts), sidebar(posts)))
-    for c in CATS:
-        write(f"/category/{cslug(c)}/", page(f"{c} — {SITE_NAME}", f"{c} posts from {SITE_NAME}: useful posts for everyday life.",
-                                             f"/category/{cslug(c)}/", feed_main(posts, c), sidebar(posts), active=c, image=cat_img(c)))
-    for p in posts:
-        ld = json.dumps({"@context": "https://schema.org", "@type": "BlogPosting", "headline": p["title"], "datePublished": p["date"],
-                         "author": {"@type": "Person", "name": "SimplyBre", "url": SITE_URL + "/about/"}, "description": p["dek"],
-                         "mainEntityOfPage": f"{SITE_URL}/{p['slug']}/"})
-        write(f"/{p['slug']}/", page(f"{p.get('seoTitle',p['title'])} — {SITE_NAME}", p["dek"], f"/{p['slug']}/", post_main(p), sidebar(posts, p),
-                                     active=p["cat"], image=img_of(p), extra_head=f'<meta property="og:type" content="article"><script type="application/ld+json">{ld}</script>'))
-    write("/search/", page(f"Search — {SITE_NAME}", "Search articles, digital products and free tools on Wild & Resourceful.", "/search/",
-                           '<div class="feed-head"><h1 id="sh">Search</h1><p id="sc" role="status" aria-live="polite"></p></div><div id="results"></div>', sidebar(posts),
-                           extra_head='<meta name="robots" content="noindex">'))
-    for slug, title, description in [
-        ("about", "Meet SimplyBre", "Meet SimplyBre, a Minnesota mom of two creating practical checklists, planners, and guides for everyday life."),
-        ("contact", "Get in touch", "Contact SimplyBre at Wild & Resourceful with questions, suggestions, or feedback."),
-        ("disclosure", "Affiliate disclosure", "How affiliate links and digital products support Wild & Resourceful."),
-        ("privacy", "Privacy", "How Wild & Resourceful handles email, newsletter subscriptions, and website services.")]:
-        content = (SRC / "pages" / f"{slug}.html").read_text(encoding="utf-8")
-        write(f"/{slug}/", page(f"{title} — {SITE_NAME}", description, f"/{slug}/", content, ""))
-    idx = [{"slug": p["slug"], "title": p["title"], "dek": p["dek"], "cat": p["cat"], "date": fdate(p["date"]), "read": p["read"], "img": img_of(p),
-            "text": re.sub(r"<[^>]+>", " ", p["body"]) + " " + " ".join(p.get("tags", []))} for p in posts]
-    write("/posts.json", json.dumps(idx))
-    urls = ["/", "/about/", "/contact/", "/privacy/", "/disclosure/"] + [f"/category/{cslug(c)}/" for c in CATS] + [f"/{p['slug']}/" for p in posts]
-    write("/sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-          "".join(f"<url><loc>{SITE_URL}{u}</loc></url>\n" for u in urls) + "</urlset>\n")
-    write("/robots.txt", f"User-agent: *\nDisallow: /_src/\nDisallow: /search/\nSitemap: {SITE_URL}/sitemap.xml\n")
-    print(f"Built {len(posts)} posts, {len(CATS)} categories.")
-
-
-# Full makeover templates. Article source content and URLs remain unchanged.
-PHOTO = lambda c: f"/assets/photos/{c.lower()}.jpg"
-DESCS = {"Family":"Dinner, school papers, and everything in your head. A little lighter.", "Outdoors":"Fresh air. New skills. A little more adventure.", "Tech":"Everyday technology, made a little easier.", "Trades":"Practical skills for the work you want to do.", "Shopping":"Buy thoughtfully. Make your money go further.", "AI":"Useful tools. Better questions. A critical eye.", "Deals":"Small changes that leave more in your pocket.", "Travel":"More experiences. Less overcomplicating."}
-OLD_POST_MAIN = post_main
-
-def post_main(p):
-    content = OLD_POST_MAIN(p).replace('<article>', '<article class="reading">').replace('<div class="meta">', '<div class="meta">By <a href="/about/">SimplyBre</a> · ')
-    return content
-
-
-def card(p):
-    return f'<a class="story" href="/{p["slug"]}/"><div class="story-photo"><img src="{e(p.get("cover") or PHOTO(p["cat"]))}" alt="" loading="lazy"><span>{p.get("series", p["cat"])}</span></div><div class="story-copy"><small>{fdate(p["date"])} · {p["read"]} min read</small><h3>{e(p["title"])}</h3><p>{e(p["dek"])}</p><b>Read the guide <span aria-hidden="true">↗</span></b></div></a>'
-
-def newsletter():
-    return '<section class="newsletter" id="subscribe"><div><span class="eyebrow">A little resourcefulness in your inbox</span><h2>Good ideas. More possibilities.</h2><p>New guides, useful finds, and practical ways to make everyday life work a little better.</p></div><div class="newsletter-form"><div class="ml-embedded" data-form="0EYfuG"></div><p class="signup-note">Free to join. Unsubscribe whenever you like. <a href="/privacy/">Privacy details</a>.</p><noscript><p>Turn on JavaScript to load the signup form, or <a href="/contact/">contact SimplyBre</a> for help.</p></noscript></div></section>'
-
-
-def page(title, desc, path, main, side, active=None, extra_head="", image="/assets/photos/hero.jpg"):
-    home = path == "/"
-    nav = ''.join(f'<a href="/category/{cslug(c)}/" {"aria-current=page" if active == c else ""}>{c}</a>' for c in CATS)
-    content = main if home else f'<div class="wrap inner-layout"><main id="main">{main}</main>{"<aside>"+side+"</aside>" if side else ""}</div>'
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{SITE_URL}{path}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{SITE_URL}{path}"><meta property="og:image" content="{SITE_URL}{image}"><meta property="og:site_name" content="Wild &amp; Resourceful"><meta name="twitter:card" content="summary_large_image">{extra_head}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css"></head><body class="{('home' if home else 'interior')}"><a class="skip-link" href="#main">Skip to content</a><div class="announcement">A curious mind. A capable life. A little more wild.</div><header class="header"><div class="wrap masthead"><a class="brand" href="/">Wild <i>&amp;</i> Resourceful<span>LIVE SMARTER. WANDER FURTHER.</span></a><div class="header-actions"><a href="/about/">Our story</a><a class="button small" href="#subscribe">Join the newsletter ↗</a></div></div><div class="nav-line"><div class="wrap navigation"><nav aria-label="Explore topics">{nav}</nav><form class="search" action="/search/" role="search"><input type="search" name="q" aria-label="Search guides" placeholder="Find something useful"><button aria-label="Search" type="submit">⌕</button></form></div></div></header>{content}<div class="wrap">{newsletter()}</div><footer><div class="wrap footer-grid"><div><a class="brand" href="/">Wild <i>&amp;</i> Resourceful</a><p>A little know-how.<br>A lot more possibility.</p></div><div><h2>Explore</h2><a href="/category/outdoors/">Outdoors</a><a href="/category/trades/">Trades &amp; business</a><a href="/category/ai/">AI &amp; everyday tech</a></div><div><h2>Make yourself at home</h2><a href="/about/">Our story</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/disclosure/">Affiliate disclosure</a><a href="/#resources">Resources</a><a href="/#latest">Latest guides</a></div><div><h2>Elsewhere</h2><p class="affiliate-note">I may earn a commission when you buy through my affiliate links. As an Amazon Associate I earn from qualifying purchases.</p>{''.join(f'<a href="{u}" target="_blank" rel="noopener">{n} ↗</a>' for _,n,u,_ in LINKS)}</div></div><div class="wrap footer-bottom"><span>© {datetime.date.today().year} Wild &amp; Resourceful</span><span>Live smarter. Spend less. Explore more.</span></div></footer><script src="/assets/site.js" defer></script><script src="/assets/mailerlite.js" defer></script></body></html>"""
-
-def sidebar(posts, current=None):
-    others=[p for p in posts if p is not current][:3]
-    return '<section class="side-note"><span class="eyebrow">A resourceful read</span><h2>One small step can change your everyday.</h2><p>Pick up a useful skill, rethink a recurring expense, or try something new.</p><a class="text-link" href="/#resources">Explore resources ↗</a></section><section class="side-stories"><h2>Keep exploring</h2>'+''.join(f'<a href="/{p["slug"]}/"><span class="eyebrow">{p["cat"]}</span><h3>{e(p["title"])}</h3></a>' for p in others)+'</section>'
-
-def home_main(posts):
-    topics=''.join(f'<a class="category-tile" href="/category/{cslug(c)}/"><img src="{PHOTO(c)}" alt="" loading="lazy"><div><h3>{c}</h3><span>{"Explore guides" if any(p["cat"]==c for p in posts) else "In the works"} ↗</span></div></a>' for c in ["Outdoors","Tech","Trades","Shopping","Deals","Travel"])
-    return f"""<main id="main"><section class="hero"><img class="hero-image" src="/assets/photos/hero.jpg" alt="A quiet lake beneath forested mountains in soft morning light" fetchpriority="high"><div class="hero-shade"></div><div class="wrap hero-content"><span class="eyebrow">For a life that's a little more your own</span><h1>Live smarter.<br>Spend less.<br><em>Explore more.</em></h1><p>Practical know-how for curious women.<br>From everyday savings to your next adventure.</p><a class="button light" href="#latest">Find your next good idea <span>↗</span></a></div><span class="hero-caption">LESS OVERWHELM. MORE POSSIBILITY.</span></section><div class="belief-strip"><span>Stay curious.</span><span>Learn something useful.</span><span>Make room for adventure.</span></div><section class="wrap section topics"><div class="section-heading"><div><span class="eyebrow">Follow your curiosity</span><h2>A little bit of everything.<br><em>Something just for you.</em></h2></div><p>Useful ideas for the many things you do.<br>Choose where you want to begin.</p></div><div class="category-grid">{topics}</div><a class="text-link ai-link" href="/category/ai/">Looking for AI? Explore practical AI guides →</a></section><section class="latest-section" id="latest"><div class="wrap section"><div class="section-heading"><div><span class="eyebrow">Fresh from the journal</span><h2>Your next “I can do that.”</h2></div><span class="quiet">Real questions. Practical next steps.</span></div><div class="stories-grid">{''.join(card(p) for p in posts[:3])}</div><details class="more-guides"><summary>More from the journal <span>＋</span></summary><div class="stories-grid">{''.join(card(p) for p in posts[3:])}</div></details></div></section><section class="wrap section resource-section resource-simple" id="resources"><div class="resource-copy"><span class="eyebrow">Small tool. Useful starting point.</span><h2>A little less spending.<br><em>A little more breathing room.</em></h2><p>Those little monthly charges add up. Take a closer look at what you're paying for with the Subscription Audit Checklist.</p><p>A simple place to start when you want your money to go further.</p><a class="button" href="{DEAL[1]}" target="_blank" rel="noopener">Explore the checklist ↗</a><small>Available on Gumroad · View download details there</small></div></section><section class="about-section" id="our-story"><div class="wrap about-grid"><div class="about-photo"><img src="/assets/photos/outdoors.jpg" alt="Forest and granite mountains in warm sunlight" loading="lazy"><span>A little more wild.</span></div><div><span class="eyebrow">Welcome to Wild &amp; Resourceful</span><h2>You don't have to have<br><em>it all figured out.</em></h2><p>I'm SimplyBre, a Minnesota mom of two, figuring it out one useful thing at a time.</p><p>After almost ten years at home with my kids, I'm learning UX design, writing romantasy, and building simple digital tools for real life — checklists, planners, and guides that actually help regular moms get through the week.</p><p>That's Wild &amp; Resourceful: a mom figuring it out, and sharing what works.</p><a class="text-link" href="/about/">A little more about me →</a></div></div></section></main>"""
-
-def feed_main(posts, cat=None):
-    selected=[p for p in posts if not cat or p["cat"]==cat]
-    title=cat or "The journal"
-    photo=PHOTO(cat or "outdoors")
-    body='<div class="stories-grid category-stories">'+''.join(card(p) for p in selected)+'</div>' if selected else '<div class="empty"><span class="eyebrow">A new trail is taking shape</span><h2>Good things are in the works.</h2><p>There are no guides in this category yet. In the meantime, find a useful starting point in the journal.</p><a class="button" href="/#latest">Explore the latest guides ↗</a></div>'
-    return f'<div class="category-hero"><img src="{photo}" alt=""><div><a class="crumb" href="/">Home / The journal</a><h1>{title}</h1><p>{DESCS.get(cat,"Practical know-how for a more resourceful life.")}</p></div></div>{body}'
-
-
-
-
-# Launch-ready navigation, directories and browser-only tools.
-ACTIVE_CATS = []
-ORIGINAL_MAIN = main
-
-
-def newsletter():
-    return '''<section class="newsletter" id="subscribe" aria-labelledby="newsletter-title"><div><span class="eyebrow">From one mom figuring it out to another</span><h2 id="newsletter-title">Useful things.<br>A little less overwhelm.</h2><p>Get new guides, practical tools, and useful finds from SimplyBre.</p><p>Need something today? The <a href="/tools/campground-checklist/">free campground checklist</a> and <a href="/tools/return-tracker/">return tracker</a> are ready to use—no signup needed.</p></div><div class="newsletter-form"><p class="form-title">Join the Wild &amp; Resourceful newsletter</p><div class="ml-embedded" data-form="0EYfuG"></div><p class="signup-note">Free to join. Unsubscribe whenever you like. <a href="/privacy/">Privacy details</a>.</p><noscript><p>Turn on JavaScript to load the signup form, or <a href="/contact/">contact SimplyBre</a> for help.</p></noscript></div></section>'''
-
-
-def page(title, desc, path, main, side, active=None, extra_head="", image="/assets/photos/hero.jpg"):
-    home = path == "/"
-    current = lambda u: ' aria-current="page"' if path == u else ''
-    primary = [("/blog/", "Read"), ("/shop/", "Shop"), ("/tools/", "Free tools"), ("/category/deals/", "Save money"), ("/about/", "Meet SimplyBre")]
-    nav = ''.join(f'<a href="{u}"{current(u)}>{label}</a>' for u, label in primary)
-    content = main if home else f'<div class="wrap inner-layout{" full-width" if not side else ""}"><main id="main">{main}</main>{"<aside>"+side+"</aside>" if side else ""}</div>'
-    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{SITE_URL}{path}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{SITE_URL}{path}"><meta property="og:image" content="{SITE_URL}{image}"><meta property="og:site_name" content="Wild &amp; Resourceful"><meta name="twitter:card" content="summary_large_image">{extra_head}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/launch.css"></head><body class="{('home' if home else 'interior')}"><a class="skip-link" href="#main">Skip to content</a><div class="announcement">Real life. Useful ideas. A little more resourceful.</div><header class="header"><div class="wrap masthead"><a class="brand" href="/">Wild <i>&amp;</i> Resourceful<span>ONE USEFUL THING AT A TIME.</span></a><div class="header-actions"><a class="button small" href="#subscribe">Get the good stuff ↗</a></div></div><div class="nav-line"><div class="wrap navigation"><button class="menu-toggle" aria-expanded="false" aria-controls="site-menu" type="button">Menu <span aria-hidden="true">☰</span></button><nav id="site-menu" aria-label="Main navigation">{nav}</nav><form class="search" action="/search/" role="search"><input type="search" name="q" aria-label="Search guides and tools" placeholder="Search guides &amp; tools"><button aria-label="Search" type="submit">⌕</button></form></div></div></header>{content}<div class="wrap">{newsletter()}</div><footer><div class="wrap footer-grid"><div><a class="brand" href="/">Wild <i>&amp;</i> Resourceful</a><p>A Minnesota mom of two.<br>Figuring it out, and sharing what works.</p></div><div><h2>Find your next useful thing</h2><a href="/blog/">All articles</a><a href="/shop/">Shop &amp; useful finds</a><a href="/tools/">Free tools</a>{''.join(f'<a href="/category/{cslug(c)}/">{e(c)}</a>' for c in ACTIVE_CATS)}</div><div><h2>Make yourself at home</h2><a href="/about/">Meet SimplyBre</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/disclosure/">Affiliate disclosure</a></div><div><h2>Elsewhere</h2><p class="affiliate-note">I may earn a commission when you buy through my affiliate links. As an Amazon Associate I earn from qualifying purchases.</p>{''.join(f'<a href="{u}" target="_blank" rel="noopener">{n} ↗</a>' for _,n,u,_ in LINKS)}</div></div><div class="wrap footer-bottom"><span>© 2026 Wild &amp; Resourceful</span><span>One useful thing at a time.</span></div></footer><script src="/assets/site.js" defer></script><script src="/assets/mailerlite.js" defer></script></body></html>'''
-
-
-def sidebar(posts, current=None):
-    others = [p for p in posts if p is not current]
-    if current:
-        others.sort(key=lambda p: (p.get("series") == current.get("series") if current.get("series") else False, p["cat"] == current["cat"]), reverse=True)
-    tool = '/tools/campground-checklist/' if current and current['cat'] == 'Outdoors' else '/tools/return-tracker/' if current and current['cat'] in ('Shopping','Deals') else '/tools/'
-    return f'<section class="side-note"><span class="eyebrow">Put it into practice</span><h2>A small tool.<br>A useful next step.</h2><p>Make a plan you can use today. Free, printable, and no signup needed.</p><a class="text-link" href="{tool}">Explore free tools ↗</a></section><section class="side-stories"><h2>Keep exploring</h2>'+''.join(f'<a href="/{p["slug"]}/"><span class="eyebrow">{e(p.get("series",p["cat"]))}</span><h3>{e(p["title"])}</h3></a>' for p in others[:3])+'</section>'
-
-
-def tool_cards():
-    return '''<div class="tool-cards"><a class="tool-card" href="/tools/campground-checklist/"><span class="eyebrow">For your next weekend away</span><span class="paper-mark" aria-hidden="true">✓</span><h3>The campground<br>packing checklist</h3><p>Food, extra clothes, swimming gear, and the last things to check before you leave.</p><b>Build your checklist ↗</b></a><a class="tool-card return-tool-card" href="/tools/return-tracker/"><span class="eyebrow">For the pile by the door</span><span class="paper-mark" aria-hidden="true">31</span><h3>The holiday<br>return tracker</h3><p>Pick the store, get the return date, and see what has to go back first.</p><b>Track your returns ↗</b></a></div>'''
-
-
-def home_main(posts):
-    return f'''<main id="main"><section class="launch-hero wrap"><div class="launch-hero-copy"><span class="eyebrow">Hi, I’m SimplyBre. Welcome to my little corner.</span><h1>Real life.<br>Useful things.<br><em>A little more wild.</em></h1><p>I’m a Minnesota mom of two, figuring it out one useful thing at a time. Here you’ll find practical guides, thoughtful finds, and simple tools to help the week feel a little more manageable.</p><a class="button" href="/tools/">Find a free tool ↗</a><a class="text-link" href="/blog/">Or settle in with a good guide →</a></div><div class="launch-hero-photo"><img src="/assets/photos/hero.jpg" alt="A lakeside cabin beneath forested mountains" fetchpriority="high" width="1600" height="1200"><span>The useful. The everyday. The little adventures.</span></div></section><section class="wrap returns-strip"><div class="returns-copy"><span class="eyebrow">Wrong size? Got two?</span><h2>The return clock is running.</h2><p>Last day in January to send holiday purchases back.</p><a class="button light" href="/holiday-return-deadlines/">See every date ↗</a><a class="strip-link" href="/tools/return-tracker/">Track my returns, free</a></div><ol class="returns-dates"><li><b>8</b><span>Target<br>Apple &amp; phones</span></li><li><b>15</b><span>Best Buy<br>most items</span></li><li><b>24</b><span>Target<br>electronics</span></li><li><b>31</b><span>Amazon, Walmart<br>&amp; Kohl’s, most items</span></li></ol></section><section class="latest-section" id="latest"><div class="wrap section"><div class="section-heading"><div><span class="eyebrow">Fresh from the journal</span><h2>A useful place to start.</h2></div><a class="text-link" href="/blog/">Read all the articles →</a></div><div class="stories-grid">{''.join(card(p) for p in posts[:3])}</div></div></section><section class="wrap section" id="resources"><div class="section-heading"><div><span class="eyebrow">No signup. No extra tabs.</span><h2>A little less keeping<br><em>everything in your head.</em></h2></div><p>Free tools you can use right here,<br>then print and take with you.</p></div>{tool_cards()}</section><section class="wrap launch-shop-band"><div><span class="eyebrow">Made by me. Found for you.</span><h2>Practical products.<br>Thoughtful finds.</h2><p>Browse my digital-product shop, read a shopping guide, or take a look at my Amazon finds.</p></div><a class="button" href="/shop/">Explore the shop ↗</a></section><section class="wrap section topic-directory"><div class="section-heading"><div><span class="eyebrow">Follow what interests you</span><h2>There’s more to explore.</h2></div></div><div class="topic-links">{''.join(f'<a href="/category/{cslug(c)}/"><span>{e(c)}</span><small>{sum(p["cat"]==c for p in posts)} '+('guide' if sum(p['cat']==c for p in posts)==1 else 'guides')+' ↗</small></a>' for c in ACTIVE_CATS)}</div></section><section class="about-section"><div class="wrap launch-about"><span class="eyebrow">One mom, a lot of curiosity</span><h2>You don’t have to have<br><em>it all figured out.</em></h2><p>After almost ten years at home with my kids, I’m learning UX design, writing romantasy, and building simple digital tools for real life. Wild &amp; Resourceful is where I share what I’m learning along the way.</p><a class="text-link" href="/about/">A little more about me →</a></div></section></main>'''
-
-
-def feed_main(posts, cat=None):
-    selected = [p for p in posts if not cat or p["cat"] == cat]
-    title = cat or 'The journal'
-    chips = '<div class="journal-topics"><a href="/blog/">All articles</a>'+''.join(f'<a href="/category/{cslug(c)}/">{e(c)}</a>' for c in ACTIVE_CATS)+'</div>'
-    if not selected:
-        return f'<section class="directory-intro"><span class="eyebrow">A useful detour</span><h1>{e(title)}</h1><p>Planning time away? Start with the family campground guide and packing tool.</p></section><div class="stories-grid">{card(next(p for p in posts if p["cat"]=="Outdoors"))}</div><p><a class="text-link" href="/tools/campground-checklist/">Use the free campground checklist →</a></p>'
-    return f'<section class="directory-intro"><span class="eyebrow">The Wild &amp; Resourceful journal</span><h1>{e(title)}</h1><p>{e(DESCS.get(cat,"Practical reads for everyday life, useful skills, and your next little adventure."))}</p></section>{chips}<div class="stories-grid journal-grid">'+''.join(card(p) for p in selected)+'</div>'
-
-
-
-
-def tools_main():
-    return '<section class="directory-intro"><span class="eyebrow">A little help for real life</span><h1>Small tools.<br><em>More breathing room.</em></h1><p>Simple planners and checklists to use in your browser or print. Free, with no account or email required.</p></section>'+tool_cards()+'<p class="tool-footnote">The campground checklist keeps changes only while its page stays open, so print it to keep a copy. The return tracker saves your list in this browser. Nothing you type in these tools is sent to Wild &amp; Resourceful.</p>'
-
 
 def product_price(p):
     cents=p["priceCents"]
@@ -337,51 +72,154 @@ def pin_card(p):
     return f'<figure class="pin-card"><a href="{e(p["url"])}" target="_blank" rel="noopener" aria-label="View {e(p["name"])} on Gumroad"><img src="{e(p["image"])}" alt="{e(p["title"])}" width="1000" height="1500" loading="lazy"></a><figcaption><a class="pin-save" href="{e(save)}" target="_blank" rel="noopener">Save to Pinterest</a><a class="text-link" href="{e(p["url"])}" target="_blank" rel="noopener">{e(p["name"])} ↗</a></figcaption></figure>'
 
 
-def pins_section():
-    pins=json.loads((SRC/'pins.json').read_text(encoding='utf-8'))
-    return '<section class="section pin-section" id="save-for-later" aria-labelledby="pins-title"><div class="section-heading"><div><span class="eyebrow">Not ready yet?</span><h2 id="pins-title">Save it for later.</h2></div><p>Pin any of these to a board<br>and come back when you need it.</p></div><div class="pin-grid">'+''.join(pin_card(p) for p in pins)+'</div><a class="text-link" href="https://www.pinterest.com/SimplyBreBusiness/" target="_blank" rel="noopener">Follow SimplyBre on Pinterest ↗</a></section>'
+def write(path, text):
+    f = ROOT / path.strip("/") / "index.html" if not path.endswith(".xml") and not path.endswith(".txt") and not path.endswith(".json") else ROOT / path.strip("/")
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(text, encoding="utf-8")
 
+# Editorial layout. Original category URLs remain public; four new topic pages
+# group existing categories without rewriting article slugs or their content.
+TOPICS = [
+    ("everyday-life", "Everyday life", ("Family",), "/assets/covers/january-reset-for-tired-moms.jpg",
+     "Small ideas for busy households, family life and finding time for yourself."),
+    ("outdoors", "Outdoors", ("Outdoors", "Travel"), "/assets/photos/family-campground-packing-list.jpg",
+     "Camping, fishing, time outside and practical ways to plan your next adventure."),
+    ("money-savings", "Money & savings", ("Deals", "Shopping"), "/assets/photos/shopping.jpg",
+     "Spend thoughtfully, keep more of your money and make better buying decisions."),
+    ("work-tech", "Work, tech & creativity", ("Trades", "Tech", "AI"), "/assets/photos/tech.jpg",
+     "Useful skills, independent work, creativity and everyday technology."),
+]
+DESCS = {
+    "Family":"Practical ideas for busy households and family life.",
+    "Outdoors":"Camping, time outside and your next adventure.",
+    "Tech":"Everyday technology made approachable.",
+    "Trades":"Practical skills for your work and small business.",
+    "Shopping":"Thoughtful purchasing, useful finds and shopping guides.",
+    "AI":"Learn to use AI thoughtfully, with clear practical examples.",
+    "Deals":"Save money and get more from your everyday spending.",
+    "Travel":"Plan your next change of scenery.",
+}
 
-def shop_main(posts):
-    products=[p for p in json.loads((SRC/'products.json').read_text(encoding='utf-8')) if not p.get('hidden')]
+def cover(p):
+    return p.get("cover") or p.get("photo") or f"/assets/photos/{p['cat'].lower()}.jpg"
+
+def card(p):
+    return f'<article class="story"><a class="story-photo" href="/{e(p["slug"])}/" tabindex="-1" aria-hidden="true"><img src="{e(cover(p))}" alt="" loading="lazy"></a><div class="story-copy"><p class="story-category">{e(p["cat"])}</p><h3><a href="/{e(p["slug"])}/">{e(p["title"])}</a></h3><p>{e(p["dek"])}</p><small>{fdate(p["date"])} · {p["read"]} min read</small></div></article>'
+
+def section_head(title, url=None, link=None):
+    return f'<div class="editorial-section-heading"><h2>{e(title)}</h2>'+ (f'<a class="text-link" href="{url}">{e(link)}</a>' if url else '') + '</div>'
+
+def topic_tiles():
+    return '<div class="editorial-topics">'+''.join(
+        f'<a class="editorial-topic" href="/topics/{slug}/"><img src="{photo}" alt="" loading="lazy"><h3>{e(label)}</h3></a>'
+        for slug,label,cats,photo,description in TOPICS)+'</div>'
+
+def topic_nav(active=None):
+    links=[('/blog/','All articles')]+[(f'/topics/{slug}/',label) for slug,label,_,_,_ in TOPICS]
+    return '<nav class="journal-topics" aria-label="Journal topics">'+''.join(
+        f'<a href="{u}"'+(' aria-current="page"' if active==u else '')+f'>{e(label)}</a>' for u,label in links)+'</nav>'
+
+def newsletter():
+    return '''<section class="newsletter" id="subscribe" aria-labelledby="newsletter-title"><div><h2 id="newsletter-title">A note from Bre.</h2><p>New journal posts, practical tools and worthwhile finds, straight to your inbox.</p></div><div class="newsletter-form"><div class="ml-embedded" data-form="0EYfuG"></div><p class="signup-note">Free to join. Unsubscribe anytime. <a href="/privacy/">Privacy policy</a>.</p><noscript><p>Enable JavaScript to sign up or <a href="/contact/">contact Bre</a>.</p></noscript></div></section>'''
+
+def page(title, desc, path, main, side="", active=None, extra_head="", image="/assets/photos/hero.jpg"):
+    primary = [("/", "Home"),("/blog/", "Journal"),("/tools/", "Free tools"),("/shop/", "Shop"),("/about/", "About")]
+    current = lambda u: ' aria-current="page"' if path==u or (u=='/blog/' and (path.startswith('/topics/') or path.startswith('/category/'))) or (u=='/tools/' and path.startswith('/tools/')) else ''
+    nav=''.join(f'<a href="{u}"{current(u)}>{label}</a>' for u,label in primary)
+    nav += '<a class="nav-newsletter" href="#subscribe">Newsletter</a>'
+    layout = f'<div class="editorial-reading-layout wrap"><main id="main">{main}</main><aside class="editorial-aside">{side}</aside></div>' if side else f'<main id="main" class="editorial-main wrap">{main}</main>'
+    footer_topics=''.join(f'<a href="/topics/{slug}/">{e(label)}</a>' for slug,label,_,_,_ in TOPICS)
+    external=''.join(f'<a href="{u}" target="_blank" rel="noopener">{e(n)}</a>' for _,n,u,_ in LINKS)
+    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{SITE_URL}{path}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{SITE_URL}{path}"><meta property="og:image" content="{SITE_URL}{e(image)}"><meta property="og:site_name" content="Wild &amp; Resourceful"><meta name="twitter:card" content="summary_large_image">{extra_head}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/launch.css"><link rel="stylesheet" href="/assets/editorial.css"></head><body class="editorial {'home' if path=='/' else 'interior'}"><a class="skip-link" href="#main">Skip to content</a><header class="header editorial-header"><div class="editorial-masthead wrap"><a class="editorial-brand" href="/">Wild <i>&amp;</i> Resourceful</a><p>A lifestyle journal by SimplyBre</p></div><div class="editorial-nav"><div class="wrap navigation"><button class="menu-toggle" aria-expanded="false" aria-controls="site-menu" type="button">Menu <span aria-hidden="true">☰</span></button><nav id="site-menu" aria-label="Main navigation">{nav}</nav><form class="search" action="/search/" role="search"><input type="search" name="q" aria-label="Search the site" placeholder="Search"><button aria-label="Search" type="submit">⌕</button></form></div></div></header>{layout}<div class="wrap newsletter-wrap">{newsletter()}</div><footer class="editorial-footer"><div class="wrap editorial-footer-grid"><div><a class="footer-brand" href="/">Wild &amp; Resourceful</a><p>A Minnesota mom, writer and maker sharing what she learns.</p><p class="affiliate-note">As an Amazon Associate I earn from qualifying purchases. I may earn commissions through affiliate links.</p></div><div><h2>Explore</h2><a href="/blog/">Journal</a>{footer_topics}</div><div><h2>More</h2><a href="/tools/">Free tools</a><a href="/shop/">Digital shop</a><a href="/about/">About Bre</a><a href="/contact/">Contact</a></div><div><h2>Elsewhere</h2>{external}</div></div><div class="wrap editorial-footer-bottom"><span>© {datetime.date.today().year} Wild &amp; Resourceful</span><div><a href="/privacy/">Privacy</a><a href="/disclosure/">Affiliate disclosure</a></div></div></footer><script src="/assets/site.js" defer></script><script src="/assets/mailerlite.js" defer></script></body></html>'''
+
+def home_main(posts):
+    # A designated featured post wins; otherwise give the newest non-shopping
+    # story the lead while keeping the shopping guides in the date-sorted feed.
+    lead = next((p for p in posts if p.get("featured")), next((p for p in posts if p["cat"] not in ("Shopping", "Deals")), posts[0] if posts else None))
+    others=[p for p in posts if p is not lead]
+    feature = f'''<section class="editorial-feature"><a class="feature-image" href="/{e(lead["slug"])}/" tabindex="-1" aria-hidden="true"><img src="{e(cover(lead))}" alt="" fetchpriority="high"></a><div class="feature-copy"><p class="story-category">Featured in {e(lead["cat"])}</p><h1><a href="/{e(lead["slug"])}/">{e(lead["title"])}</a></h1><p>{e(lead["dek"])}</p><a class="button" href="/{e(lead["slug"])}/">Read the story</a><small>{fdate(lead["date"])} · {lead["read"]} min read</small></div></section>''' if lead else '<h1>Wild &amp; Resourceful</h1>'
+    return f'''{feature}<section class="editorial-welcome"><h2>Hi, I'm Bre.</h2><div><p>I'm a Minnesota mom of two who loves being outside, saving money, learning new things and making life work a little better. This is where I share what I’m figuring out, from family adventures to technology and the things I build along the way.</p><a class="text-link" href="/about/">A little more about me</a></div></section>
+<section class="editorial-section" id="topics">{section_head("Explore by interest")}{topic_tiles()}</section>
+<section class="editorial-section" id="latest">{section_head("From the journal","/blog/","All articles")}<div class="stories-grid editorial-stories">{''.join(card(p) for p in others[:6])}</div></section>
+<section class="editorial-section" id="resources">{section_head("Free tools","/tools/","View all tools")}{tool_cards()}</section>
+<section class="editorial-shop"><div><h2>Made by SimplyBre.</h2><p>Digital planners, checklists and practical resources for home, work and learning.</p><a class="button" href="/shop/">Visit the shop</a></div><a href="/shop/#product-ubxcf" class="shop-preview" aria-label="Explore Dinner’s Decided"><img src="/assets/products/digital/ubxcf.jpg" alt="Dinner’s Decided digital meal planner" loading="lazy"></a></section>'''
+
+def feed_main(posts, cat=None, topic=None):
+    if topic:
+        slug,title,cats,photo,description=topic
+        selected=[p for p in posts if p['cat'] in cats]
+        active=f'/topics/{slug}/'
+    elif cat:
+        selected=[p for p in posts if p['cat']==cat]
+        title,description,active=cat,DESCS[cat],f'/category/{cslug(cat)}/'
+    else:
+        selected=posts;title,description,active='The journal','Stories and practical guides about everyday life, the outdoors, money, work and technology.','/blog/'
+    cards='<div class="stories-grid editorial-stories">'+''.join(card(p) for p in selected)+'</div>' if selected else '<div class="empty"><p>No articles here yet.</p><a class="text-link" href="/blog/">Browse the journal</a></div>'
+    subnav=''
+    if topic and len(cats)>1:
+        subnav='<nav class="subtopics" aria-label="More specific topics">'+''.join(f'<a href="/category/{cslug(c)}/">{e(c)}</a>' for c in cats)+'</nav>'
+    return f'<header class="directory-intro"><h1>{e(title)}</h1><p>{e(description)}</p></header>{topic_nav(active)}{subnav}{cards}'
+
+def post_main(p):
+    photo = ''
+    if p.get("photo"):
+        cap=f'<figcaption>{e(p["photoCaption"])}</figcaption>' if p.get("photoCaption") else ''
+        photo=f'<figure><img src="{e(p["photo"])}" alt="{e(p.get("photoCaption") or p["title"])}">{cap}</figure>'
+    tags=''.join(f'<span>{e(t)}</span>' for t in p.get("tags",[]))
+    return f'''<article class="reading"><div class="crumb"><a href="/blog/">Journal</a> / <a href="/category/{cslug(p['cat'])}/">{e(p['cat'])}</a></div><p class="story-category">{e(p['cat'])}</p><h1>{e(p['title'])}</h1><p class="article-dek">{e(p['dek'])}</p><div class="meta">By <a href="/about/">SimplyBre</a> · {fdate(p['date'])} · {p['read']} min read</div>{photo}{p['body']}<div class="next"><b>Your next step</b>{e(p["next"])}</div><div class="tags">{tags}</div></article>'''
+
+def sidebar(posts, current):
+    related=sorted([p for p in posts if p is not current], key=lambda p:p["cat"]==current["cat"],reverse=True)[:3]
+    return '<section class="about-aside"><h2>Hi, I’m Bre.</h2><p>Minnesota mom, writer and maker. I share practical ideas for a resourceful life.</p><a class="text-link" href="/about/">About me</a></section><section class="related-aside"><h2>Keep reading</h2>'+''.join(f'<a href="/{e(p["slug"])}/"><img src="{e(cover(p))}" alt="" loading="lazy"><span>{e(p["title"])}</span></a>' for p in related)+'</section>'
+
+def tool_cards():
+    return '''<div class="editorial-tools"><a href="/tools/campground-checklist/" class="editorial-tool"><img src="/assets/photos/family-campground-packing-list.jpg" alt="" loading="lazy"><div><h3>Campground packing checklist</h3><p>Make a family camping list, add your extras and print it before you go.</p><span class="text-link">Open checklist</span></div></a><a href="/tools/return-tracker/" class="editorial-tool"><img src="/assets/covers/holiday-return-deadlines.jpg" alt="" loading="lazy"><div><h3>Holiday return tracker</h3><p>Know what has to go back first, with store deadlines in one place.</p><span class="text-link">Open tracker</span></div></a></div>'''
+
+def tools_main():
+    return '<header class="directory-intro"><h1>Free tools</h1><p>Useful browser tools you can use right now. No account or email required.</p></header>'+tool_cards()+'<p class="tool-footnote">The campground checklist keeps edits while its page is open; print it to keep a copy. The return tracker saves your list in this browser. Nothing you enter in these tools is sent to Wild &amp; Resourceful.</p>'
+
+def shop_main(posts, products, pins):
     groups=''.join(f'<section class="product-group" aria-labelledby="group-{i}"><h2 id="group-{i}">{e(group)}</h2><div class="digital-grid">'+''.join(digital_product_card(p) for p in products if p['category']==group)+'</div></section>' for i,group in enumerate(['Everyday life','Work & business','Learning & curiosity']))
     gifts=[p for p in posts if p['cat'] in ('Shopping','Deals')][:3]
-    return f'''<section class="directory-intro"><span class="eyebrow">A useful little shop</span><h1>Made by me.<br><em>Found for you.</em></h1><p>Planners for busy weeks. Practical tools for your work. A little help with the things you’re figuring out.</p><div class="journal-topics"><a href="#group-0">Everyday life</a><a href="#group-1">Work &amp; business</a><a href="#group-2">Learning &amp; curiosity</a><a href="/tools/">Free browser tools</a><a href="#shopping-guides">Shopping guides</a></div></section><section id="digital-products"><p class="shop-note">Browse my digital products below. Prices are in USD and may change; Gumroad has the final price, included files, device requirements, and secure checkout details.</p>{groups}<a class="text-link" href="https://wildandresourceful.gumroad.com" target="_blank" rel="noopener">Browse my full Gumroad shop ↗</a></section>{pins_section()}<section class="shop-free-band"><h2>Want to try something free?</h2><p>Build a campground packing checklist or track your holiday returns right here.</p><a class="button" href="/tools/">Explore free tools ↗</a></section><section class="section" id="shopping-guides"><div class="section-heading"><div><span class="eyebrow">Thoughtful finds</span><h2>Shop with a little context.</h2></div></div><p>Dates, sale patterns and fine print, checked before you spend. I may earn a commission through affiliate links. As an Amazon Associate I earn from qualifying purchases.</p><div class="stories-grid">{''.join(card(p) for p in gifts)}</div><p><a class="text-link" href="https://link.amazon/B0ajHIUrO" target="_blank" rel="sponsored noopener">Browse my Amazon storefront ↗</a></p><p><a class="text-link" href="/family-campground-packing-list/">See our campground essentials →</a></p></section>'''
-
+    return f'''<header class="directory-intro"><h1>The shop</h1><p>Digital products made by Bre to make everyday life, work and learning a little easier.</p></header><nav class="journal-topics" aria-label="Shop sections"><a href="#group-0">Everyday life</a><a href="#group-1">Work &amp; business</a><a href="#group-2">Learning &amp; curiosity</a><a href="/tools/">Free tools</a><a href="#shopping-guides">Shopping guides</a></nav><p class="shop-note">Prices are in USD and may change. Gumroad has the final price, included files, requirements and secure checkout details.</p>{groups}<p><a class="text-link" href="https://wildandresourceful.gumroad.com" target="_blank" rel="noopener">Browse the full Gumroad shop</a></p><details class="pin-directory" id="save-for-later"><summary>Save products to Pinterest</summary><div class="pin-grid">{''.join(pin_card(p) for p in pins)}</div><a class="text-link" href="https://www.pinterest.com/SimplyBreBusiness/" target="_blank" rel="noopener">Follow SimplyBre on Pinterest</a></details><section class="editorial-section" id="shopping-guides">{section_head("Thoughtful finds")}<p>I may earn a commission through affiliate links. As an Amazon Associate I earn from qualifying purchases.</p><div class="stories-grid editorial-stories">{''.join(card(p) for p in gifts)}</div><p><a class="text-link" href="https://link.amazon/B0ajHIUrO" target="_blank" rel="sponsored noopener">Browse my Amazon storefront</a></p><p><a class="text-link" href="/family-campground-packing-list/">Campground essentials</a></p></section>'''
 
 def main():
-    global ACTIVE_CATS
-    posts = load_posts()
-    ACTIVE_CATS = [c for c in CATS if any(p['cat']==c for p in posts)]
-    ORIGINAL_MAIN()
-    # Rewrite the category pages without unrelated sidebars or empty navigation destinations.
+    posts=load_posts()
+    products=[p for p in json.loads((SRC/'products.json').read_text(encoding='utf-8')) if not p.get('hidden')]
+    pins=json.loads((SRC/'pins.json').read_text(encoding='utf-8'))
+    active_cats=[c for c in CATS if any(p['cat']==c for p in posts)]
+    for p in posts: assert p['cat'] in CATS, f'{p["slug"]}: unknown category'
+    urls=[]
+    def emit(path,title,description,body,side="",extra_head="",image="/assets/photos/hero.jpg",index=True):
+        write(path,page(title,description,path,body,side,extra_head=extra_head,image=image))
+        if index: urls.append(path)
+    emit('/','Wild & Resourceful — A lifestyle journal by SimplyBre','Personal lifestyle journal for busy women: practical ideas for everyday life, outdoors, saving money, work and technology.',home_main(posts))
+    emit('/blog/','The journal — Wild & Resourceful','Read articles about family life, outdoors, money, business, and technology.',feed_main(posts))
+    for topic in TOPICS:
+        slug,title,cats,photo,description=topic
+        emit(f'/topics/{slug}/',f'{title} — Wild & Resourceful',description,feed_main(posts,topic=topic),image=photo)
     for cat in CATS:
-        noindex = '<meta name="robots" content="noindex,follow">' if cat not in ACTIVE_CATS else ''
-        write(f'/category/{cslug(cat)}/', page(f'{cat} guides — {SITE_NAME}',DESCS[cat],f'/category/{cslug(cat)}/',feed_main(posts,cat),'',extra_head=noindex))
-    extras=[('/blog/','The journal — Wild & Resourceful','Browse practical articles about family camping, useful technology, saving money, small business, and thoughtful shopping.',feed_main(posts)),('/tools/','Free planners & checklists — Wild & Resourceful','Free tools for family camping and holiday returns. Use them in your browser, with no signup required.',tools_main()),('/shop/','Shop & useful finds — Wild & Resourceful','Explore SimplyBre’s digital products, free tools, Amazon finds, and shopping guides.',shop_main(posts))]
-    for path,title,desc,body in extras:
-        write(path,page(title,desc,path,body,''))
-    for slug,title,desc in [('campground-checklist','Family campground packing checklist','Build and print a free family campground packing checklist, with room for swimming gear, fishing supplies, clothes, food, and your own extras.'),('return-tracker','Holiday return tracker','Track holiday returns by store and deadline with this free tool. It fills in January 2027 return dates for Target, Best Buy, Amazon, Walmart and Kohl’s.')]:
-        path=f'/tools/{slug}/'
-        body=(SRC/'tools'/f'{slug}.html').read_text(encoding='utf-8')
-        write(path,page(f'{title} — {SITE_NAME}',desc,path,body,'',extra_head='<script src="/assets/tools.js" defer></script>'))
-    missing='<section class="directory-intro not-found"><span class="eyebrow">A small detour · 404</span><h1>That page wandered off.</h1><p>The link may have changed, or the address may have a typo. There’s still plenty to explore.</p><a class="button" href="/">Back to the homepage ↗</a><a class="text-link" href="/blog/">Browse the journal →</a><a class="text-link" href="/tools/">Find a free tool →</a></section>'
-    (ROOT/'404.html').write_text(page('Page not found — Wild & Resourceful','Find a useful new starting point at Wild & Resourceful.','/404/',missing,'',extra_head='<meta name="robots" content="noindex">'),encoding='utf-8')
-    index=json.loads((ROOT/'posts.json').read_text(encoding='utf-8'))
-    for slug,title,dek in [('tools/campground-checklist','Free campground packing checklist','Build and print a family camping checklist.'),('tools/return-tracker','Free holiday return tracker','See what has to go back first, by store and deadline.')]:
-        index.append(dict(slug=slug,title=title,dek=dek,cat='Free tools',date='',read=0,img='/assets/photos/family-campground-packing-list.jpg' if 'campground' in slug else '/assets/covers/holiday-return-deadlines.jpg',text=dek))
-    for product in [p for p in json.loads((SRC/'products.json').read_text(encoding='utf-8')) if not p.get('hidden')]:
-        index.append(dict(slug='shop',url='/shop/#product-'+product['slug'],title=product['name'],dek=product['dek'],cat='Digital products',date='',read=0,img=product['image'],text=" ".join([product["category"],product["dek"],product["verifiedTitle"],product["format"],*product.get("keywords",[])]),price=product_price(product),format=product["format"],searchTitle=product["verifiedTitle"]))
-    write('/posts.json',json.dumps(index))
-    sitemap=(ROOT/'sitemap.xml').read_text(encoding='utf-8')
-    for c in CATS:
-        if c not in ACTIVE_CATS:
-            sitemap=sitemap.replace(f'<url><loc>{SITE_URL}/category/{cslug(c)}/</loc></url>\n','')
-    added=['/blog/','/shop/','/tools/','/tools/campground-checklist/','/tools/return-tracker/']
-    sitemap=sitemap.replace('</urlset>',''.join(f'<url><loc>{SITE_URL}{u}</loc></url>\n' for u in added)+'</urlset>')
-    write('/sitemap.xml',sitemap)
-    print('Launch pages, two free tools, search entries and 404 page built.')
+        emit(f'/category/{cslug(cat)}/',f'{cat} guides — Wild & Resourceful',DESCS[cat],feed_main(posts,cat=cat),extra_head='' if cat in active_cats else '<meta name="robots" content="noindex,follow">',index=cat in active_cats)
+    for p in posts:
+        ld=json.dumps({"@context":"https://schema.org","@type":"BlogPosting","headline":p["title"],"datePublished":p["date"],"author":{"@type":"Person","name":"SimplyBre","url":SITE_URL+"/about/"},"description":p["dek"],"mainEntityOfPage":f"{SITE_URL}/{p['slug']}/"}).replace('<','\\u003c')
+        emit(f'/{p["slug"]}/',f'{p.get("seoTitle",p["title"])} — Wild & Resourceful',p['dek'],post_main(p),sidebar(posts,p),extra_head=f'<meta property="og:type" content="article"><script type="application/ld+json">{ld}</script>',image=img_of(p))
+    for slug,title,desc in [('about','Meet SimplyBre','Meet Bre, a Minnesota mom of two creating practical resources and sharing what she learns.'),('contact','Contact','Get in touch with SimplyBre.'),('disclosure','Affiliate disclosure','How affiliate links and digital products support Wild & Resourceful.'),('privacy','Privacy','How Wild & Resourceful handles email, newsletter subscriptions and website services.')]:
+        emit(f'/{slug}/',f'{title} — Wild & Resourceful',desc,(SRC/'pages'/f'{slug}.html').read_text(encoding='utf-8'))
+    emit('/tools/','Free tools — Wild & Resourceful','Free campground checklist and holiday return tracker.',tools_main())
+    emit('/shop/','Shop — Wild & Resourceful','Digital products, practical resources, free tools and shopping guides.',shop_main(posts,products,pins))
+    for slug,title,desc in [('campground-checklist','Family campground packing checklist','Build and print a family campground packing checklist.'),('return-tracker','Holiday return tracker','Track holiday returns by store and deadline.')]:
+        emit(f'/tools/{slug}/',f'{title} — Wild & Resourceful',desc,(SRC/'tools'/f'{slug}.html').read_text(encoding='utf-8'),extra_head='<script src="/assets/tools.js" defer></script>')
+    emit('/search/','Search — Wild & Resourceful','Search articles, products and free tools.','<header class="directory-intro"><h1 id="sh">Search</h1><p id="sc" role="status" aria-live="polite"></p></header><div id="results"></div>',extra_head='<meta name="robots" content="noindex">',index=False)
+    (ROOT/'404.html').write_text(page('Page not found — Wild & Resourceful','Find something to read.','/404/','<header class="directory-intro not-found"><h1>Page not found</h1><p>This page may have moved. Try the journal or head back home.</p><a class="button" href="/">Back to homepage</a><a class="text-link" href="/blog/">Browse the journal</a></header>',extra_head='<meta name="robots" content="noindex">'),encoding='utf-8')
+    idx=[dict(slug=p['slug'],title=p['title'],dek=p['dek'],cat=p['cat'],date=fdate(p['date']),read=p['read'],img=img_of(p),text=re.sub(r'<[^>]+>',' ',p['body'])+' '+' '.join(p.get('tags',[]))) for p in posts]
+    for slug,title,dek,image in [('tools/campground-checklist','Free campground packing checklist','Build and print a family camping checklist.','/assets/photos/family-campground-packing-list.jpg'),('tools/return-tracker','Free holiday return tracker','See what has to go back first, by store and deadline.','/assets/covers/holiday-return-deadlines.jpg')]:
+        idx.append(dict(slug=slug,title=title,dek=dek,cat='Free tools',date='',read=0,img=image,text=dek))
+    for product in products:
+        idx.append(dict(slug='shop',url='/shop/#product-'+product['slug'],title=product['name'],dek=product['dek'],cat='Digital products',date='',read=0,img=product['image'],text=' '.join([product['category'],product['dek'],product['verifiedTitle'],product['format'],*product.get('keywords',[])]),price=product_price(product),format=product['format'],searchTitle=product['verifiedTitle']))
+    write('/posts.json',json.dumps(idx))
+    write('/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'<url><loc>{SITE_URL}{url}</loc></url>\n' for url in urls)+'</urlset>\n')
+    write('/robots.txt',f'User-agent: *\nDisallow: /_src/\nDisallow: /search/\nSitemap: {SITE_URL}/sitemap.xml\n')
+    print(f'Built {len(posts)} posts, {len(products)} products, {len(TOPICS)} topic collections and two tools.')
 
-
-if __name__ == "__main__":
+if __name__=='__main__':
     main()
