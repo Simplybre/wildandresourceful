@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://wildandresourceful.com/</loc></url>
-<url><loc>https://wildandresourceful.com/about/</loc></url>
-<url><loc>https://wildandresourceful.com/contact/</loc></url>
-<url><loc>https://wildandresourceful.com/privacy/</loc></url>
-<url><loc>https://wildandresourceful.com/disclosure/</loc></url>
+<url><loc>https://wildandresourceful.com/blog/</loc></url>
+<url><loc>https://wildandresourceful.com/topics/everyday-life/</loc></url>
+<url><loc>https://wildandresourceful.com/topics/outdoors/</loc></url>
+<url><loc>https://wildandresourceful.com/topics/money-savings/</loc></url>
+<url><loc>https://wildandresourceful.com/topics/work-tech/</loc></url>
 <url><loc>https://wildandresourceful.com/category/family/</loc></url>
 <url><loc>https://wildandresourceful.com/category/outdoors/</loc></url>
 <url><loc>https://wildandresourceful.com/category/trades/</loc></url>
@@ -23,9 +24,12 @@
 <url><loc>https://wildandresourceful.com/find-cancel-forgotten-subscriptions/</loc></url>
 <url><loc>https://wildandresourceful.com/how-to-get-contractor-license-minnesota/</loc></url>
 <url><loc>https://wildandresourceful.com/start-house-cleaning-business-school-hours/</loc></url>
-<url><loc>https://wildandresourceful.com/blog/</loc></url>
-<url><loc>https://wildandresourceful.com/shop/</loc></url>
+<url><loc>https://wildandresourceful.com/about/</loc></url>
+<url><loc>https://wildandresourceful.com/contact/</loc></url>
+<url><loc>https://wildandresourceful.com/disclosure/</loc></url>
+<url><loc>https://wildandresourceful.com/privacy/</loc></url>
 <url><loc>https://wildandresourceful.com/tools/</loc></url>
+<url><loc>https://wildandresourceful.com/shop/</loc></url>
 <url><loc>https://wildandresourceful.com/tools/campground-checklist/</loc></url>
 <url><loc>https://wildandresourceful.com/tools/return-tracker/</loc></url>
 </urlset>
