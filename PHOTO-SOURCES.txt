@@ -12,3 +12,6 @@ family-campground-packing-list: https://images.unsplash.com/photo-1504280390367-
 
 christmas-tech-gift-ideas cover: https://images.unsplash.com/photo-1549465220-1a8b9238cd48
 Tech gift product photos: see assets/products/christmas-tech-gifts/sources.json for the selected Amazon listing photo URLs.
+
+
+assets/photos/editorial/: twelve AI-generated editorial photographic illustrations created for this redesign. These are illustrative scenes, not personal photographs, actual product photos, or evidence of product testing. The original article assets and photo credits remain archived in place.
