@@ -80,7 +80,7 @@ def write(path, text):
 # Editorial layout. Original category URLs remain public; four new topic pages
 # group existing categories without rewriting article slugs or their content.
 TOPICS = [
-    ("everyday-life", "Everyday life", ("Family",), "/assets/covers/january-reset-for-tired-moms.jpg",
+    ("everyday-life", "Everyday life", ("Family",), "/assets/photos/deals.jpg",
      "Small ideas for busy households, family life and finding time for yourself."),
     ("outdoors", "Outdoors", ("Outdoors", "Travel"), "/assets/photos/family-campground-packing-list.jpg",
      "Camping, fishing, time outside and practical ways to plan your next adventure."),
@@ -137,7 +137,9 @@ def home_main(posts):
     # story the lead while keeping the shopping guides in the date-sorted feed.
     lead = next((p for p in posts if p.get("featured")), next((p for p in posts if p["cat"] not in ("Shopping", "Deals")), posts[0] if posts else None))
     others=[p for p in posts if p is not lead]
-    feature = f'''<section class="editorial-feature"><a class="feature-image" href="/{e(lead["slug"])}/" tabindex="-1" aria-hidden="true"><img src="{e(cover(lead))}" alt="" fetchpriority="high"></a><div class="feature-copy"><p class="story-category">Featured in {e(lead["cat"])}</p><h1><a href="/{e(lead["slug"])}/">{e(lead["title"])}</a></h1><p>{e(lead["dek"])}</p><a class="button" href="/{e(lead["slug"])}/">Read the story</a><small>{fdate(lead["date"])} · {lead["read"]} min read</small></div></section>''' if lead else '<h1>Wild &amp; Resourceful</h1>'
+    lead_title = "A January reset for tired moms" if lead and lead["slug"]=="january-reset-for-tired-moms" else (lead["title"] if lead else "")
+    lead_image = "/assets/photos/deals.jpg" if lead and lead["slug"]=="january-reset-for-tired-moms" else (cover(lead) if lead else "")
+    feature = f'''<section class="editorial-feature"><a class="feature-image" href="/{e(lead["slug"])}/" tabindex="-1" aria-hidden="true"><img src="{e(lead_image)}" alt="" fetchpriority="high"></a><div class="feature-copy"><p class="story-category">Featured in {e(lead["cat"])}</p><h1><a href="/{e(lead["slug"])}/">{e(lead_title)}</a></h1><p>{e(lead["dek"])}</p><a class="button" href="/{e(lead["slug"])}/">Read the story</a><small>{fdate(lead["date"])} · {lead["read"]} min read</small></div></section>''' if lead else '<h1>Wild &amp; Resourceful</h1>'
     return f'''{feature}<section class="editorial-welcome"><h2>Hi, I'm Bre.</h2><div><p>I'm a Minnesota mom of two who loves being outside, saving money, learning new things and making life work a little better. This is where I share what I’m figuring out, from family adventures to technology and the things I build along the way.</p><a class="text-link" href="/about/">A little more about me</a></div></section>
 <section class="editorial-section" id="topics">{section_head("Explore by interest")}{topic_tiles()}</section>
 <section class="editorial-section" id="latest">{section_head("From the journal","/blog/","All articles")}<div class="stories-grid editorial-stories">{''.join(card(p) for p in others[:6])}</div></section>
