@@ -153,6 +153,33 @@
     "format": "PDF + Excel tracker"
   },
   {
+    "slug": "ggztk",
+    "name": "Kite Climb: Full Unlock",
+    "category": "Everyday life",
+    "dek": "Unlock 23 math, spelling and reading game levels for grades 3–5.",
+    "url": "https://wildandresourceful.gumroad.com/l/ggztk",
+    "image": "/assets/products/digital/ggztk.jpg",
+    "sourceImage": "https://public-files.gumroad.com/zot3q2cqxm2v0i3ep6pqfg8pbh18",
+    "verifiedTitle": "Kite Climb Full Unlock: All 23 Levels (Grades 3 to 5)",
+    "verifiedDate": "2026-12-28",
+    "status": 200,
+    "format": "Learning game unlock",
+    "priceCents": 499,
+    "payWhatYouWant": false,
+    "keywords": [
+      "reading",
+      "vocabulary",
+      "homeschool",
+      "3rd-grade",
+      "4th-grade",
+      "5th-grade",
+      "educational-game",
+      "kids-learning-game",
+      "math-game",
+      "spelling-game"
+    ]
+  },
+  {
     "slug": "uylpfx",
     "name": "Trade Total",
     "category": "Work & business",
@@ -330,6 +357,56 @@
     "format": "Digital script kit"
   },
   {
+    "slug": "fgzhyz",
+    "name": "Color-Coded Money-Making Prompt Library",
+    "category": "Work & business",
+    "dek": "Fill in 120 AI prompts to research, create, sell and promote your own digital products.",
+    "url": "https://wildandresourceful.gumroad.com/l/fgzhyz",
+    "image": "/assets/products/digital/fgzhyz.jpg",
+    "sourceImage": "https://public-files.gumroad.com/ainapf466jc761jmhm64808rdl4v",
+    "verifiedTitle": "The Color-Coded Money-Making Prompt Library",
+    "verifiedDate": "2027-01-01",
+    "status": 200,
+    "format": "126-page PDF workbook",
+    "priceCents": 2700,
+    "payWhatYouWant": false,
+    "keywords": [
+      "ai prompts",
+      "chatgpt prompts",
+      "prompt library",
+      "workbook",
+      "digital products",
+      "side hustle",
+      "small business",
+      "etsy seller"
+    ]
+  },
+  {
+    "slug": "eahsurn",
+    "name": "Prompt Library: Free 10-Prompt Sampler",
+    "category": "Work & business",
+    "dek": "Try 10 fill-in prompts from the full Prompt Library before you buy it.",
+    "url": "https://wildandresourceful.gumroad.com/l/eahsurn",
+    "image": "/assets/products/digital/eahsurn.jpg",
+    "sourceImage": "https://public-files.gumroad.com/vxjzkevn7tr0zhidkm5icvkyoqfb",
+    "verifiedTitle": "The Color-Coded Prompt Library: Free 10-Prompt Sampler",
+    "verifiedDate": "2027-01-01",
+    "status": 200,
+    "format": "17-page PDF",
+    "priceCents": 0,
+    "payWhatYouWant": true,
+    "keywords": [
+      "free prompts",
+      "ai prompts",
+      "chatgpt prompts",
+      "prompt library",
+      "digital products",
+      "side hustle",
+      "small business",
+      "etsy seller"
+    ]
+  },
+  {
     "slug": "small-business-content-planner",
     "name": "30-Day Social Media Content Planner",
     "category": "Work & business",
@@ -341,33 +418,6 @@
     "verifiedDate": "2026-12-06",
     "status": 200,
     "hidden": true
-  },
-  {
-    "slug": "ggztk",
-    "name": "Kite Climb: Full Unlock",
-    "category": "Learning & curiosity",
-    "dek": "Unlock 23 math, spelling and reading game levels for grades 3–5.",
-    "url": "https://wildandresourceful.gumroad.com/l/ggztk",
-    "image": "/assets/products/digital/ggztk.jpg",
-    "sourceImage": "https://public-files.gumroad.com/zot3q2cqxm2v0i3ep6pqfg8pbh18",
-    "verifiedTitle": "Kite Climb Full Unlock: All 23 Levels (Grades 3 to 5)",
-    "verifiedDate": "2026-12-28",
-    "status": 200,
-    "format": "Learning game unlock",
-    "priceCents": 499,
-    "payWhatYouWant": false,
-    "keywords": [
-      "reading",
-      "vocabulary",
-      "homeschool",
-      "3rd-grade",
-      "4th-grade",
-      "5th-grade",
-      "educational-game",
-      "kids-learning-game",
-      "math-game",
-      "spelling-game"
-    ]
   },
   {
     "slug": "aszqg",
